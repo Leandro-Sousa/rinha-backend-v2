@@ -22,7 +22,6 @@ add_executable(${PROJECT_NAME}
                src/controllers/customers_controller.cpp
                src/main.cpp)
 
-find_package(PostgreSQL REQUIRED)
 find_package(Drogon REQUIRED)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon INTERFACE PostgreSQL::PostgreSQL)
+target_link_libraries(${PROJECT_NAME} PRIVATE Drogon::Drogon)
