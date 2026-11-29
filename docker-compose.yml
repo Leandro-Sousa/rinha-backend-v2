@@ -1,53 +1,25 @@
 version: "3.9"
 
+# SQLite variant: both API instances share one database file on a named volume.
+# The file persists between runs; reset it with `docker compose down -v` (or `podman-compose down -v`).
 services:
-  db:
-    image: docker.io/library/postgres:latest
-    expose: 
-      - "5432"
-    environment:
-      - POSTGRES_PASSWORD=password
-      - POSTGRES_USER=rinha_backend
-      - POSTGRES_DB=rinha_backend
-    volumes:
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
-    command: >
-      postgres
-      -c synchronous_commit=off
-      -c shared_buffers=96MB
-      -c checkpoint_timeout=1d
-      -c max_wal_size=1GB
-      -c max_connections=50
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rinha_backend -d rinha_backend"]
-      interval: 2s
-      timeout: 2s
-      retries: 20
-    hostname: db
-    deploy:
-      resources:
-        limits:
-          cpus: '1.0'
-          memory: '380MB'
-
   service-01: &service
     image: leandro-sousa/rinha-backend-v2:latest
     environment:
       - APP_PORT=8000
-      - DATABASE_CONNECTION_STRING=host=db port=5432 dbname=rinha_backend user=rinha_backend password=password
+      - DATABASE_PATH=/data/rinha.db
       - APP_THREADS=1
-      - DATABASE_POOL_SIZE=8
+      - DATABASE_POOL_SIZE=2
+    volumes:
+      - rinha-data:/data
     expose:
       - "8000"
     hostname: service-01
-    depends_on:
-      db:
-        condition: service_healthy
     deploy:
       resources:
         limits:
-          cpus: '0.2'
-          memory: '60MB'
+          cpus: '0.65'
+          memory: '200MB'
 
   service-02:
     <<: *service
@@ -66,8 +38,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.1'
+          cpus: '0.2'
           memory: '50MB'
+
+volumes:
+  rinha-data:
 
 networks:
   default:
