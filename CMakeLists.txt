@@ -6,7 +6,7 @@ project(rinha-backend VERSION 1.0
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS_RELEASE "-Wall -Wextra -O3")
+set(CMAKE_CXX_FLAGS_RELEASE "-Wall -Wextra -O3 -DNDEBUG")
 
 include_directories(include ${PROJECT_SOURCE_DIR})
 
@@ -17,8 +17,7 @@ add_executable(${PROJECT_NAME}
                src/models/transaction.cpp               
                src/validators/validation_result.cpp
                src/validators/transaction_body_validator.cpp
-               src/repositories/balance_repository.cpp
-               src/repositories/transaction_repository.cpp
+               src/repositories/checking_account_repository.cpp
                src/services/checking_account_service.cpp
                src/controllers/customers_controller.cpp
                src/main.cpp)
