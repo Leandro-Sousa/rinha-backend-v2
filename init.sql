@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS transactions
     CONSTRAINT fk_transactions_customers FOREIGN KEY (customer_id) REFERENCES customers(id)
 );
 
-CREATE INDEX IF NOT EXISTS IX_transactions_customer_id ON transactions(customer_id);
+CREATE INDEX IF NOT EXISTS IX_transactions_customer_id_id ON transactions(customer_id, id DESC);
 
 INSERT INTO customers VALUES(1, 'Mario Bros'    ) ON CONFLICT (id) DO NOTHING;
 INSERT INTO customers VALUES(2, 'Luigi Bros'    ) ON CONFLICT (id) DO NOTHING;

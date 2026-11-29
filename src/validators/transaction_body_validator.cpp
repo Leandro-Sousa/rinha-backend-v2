@@ -1,3 +1,5 @@
+#pragma once
+
 #include <set>
 #include <memory>
 #include <json/json.h>
@@ -7,14 +9,14 @@
 class TransactionBodyValidator
 {
     public:
-        ValidationResult validate(const std::shared_ptr<Json::Value>& jsonPtr)
+        ValidationResult validate(const std::shared_ptr<Json::Value>& jsonPtr) const
         {
             if(jsonPtr == nullptr)
             {
                 return ValidationResult::error("Body is empty");
             }
 
-            auto json = (*jsonPtr);
+            const auto &json = (*jsonPtr);
 
             if(json["valor"].empty())
             {
@@ -41,7 +43,7 @@ class TransactionBodyValidator
                 return ValidationResult::error("tipo must be string");
             }
 
-            static auto validTypes = std::set<std::string> {"c", "d"};
+            static const auto validTypes = std::set<std::string> {"c", "d"};
 
             if(!validTypes.contains(json["tipo"].asString()))
             {
@@ -58,7 +60,7 @@ class TransactionBodyValidator
                 return ValidationResult::error("descricao must be string");
             }
 
-            auto description = json["descricao"].asString();
+            const auto description = json["descricao"].asString();
 
             if(description.length() == 0 || description.length() > 10)
             {

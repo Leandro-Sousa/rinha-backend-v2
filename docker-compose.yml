@@ -2,15 +2,27 @@ version: "3.9"
 
 services:
   db:
-    image: postgres:latest
+    image: docker.io/library/postgres:latest
     expose: 
-      - "5432:5432"
+      - "5432"
     environment:
       - POSTGRES_PASSWORD=password
       - POSTGRES_USER=rinha_backend
       - POSTGRES_DB=rinha_backend
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: >
+      postgres
+      -c synchronous_commit=off
+      -c shared_buffers=96MB
+      -c checkpoint_timeout=1d
+      -c max_wal_size=1GB
+      -c max_connections=50
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rinha_backend -d rinha_backend"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
     hostname: db
     deploy:
       resources:
@@ -23,11 +35,14 @@ services:
     environment:
       - APP_PORT=8000
       - DATABASE_CONNECTION_STRING=host=db port=5432 dbname=rinha_backend user=rinha_backend password=password
+      - APP_THREADS=1
+      - DATABASE_POOL_SIZE=8
     expose:
-      - "8000:8000"
+      - "8000"
     hostname: service-01
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -39,7 +54,7 @@ services:
     hostname: service-02
 
   load-balancer:
-    image: haproxy:alpine
+    image: docker.io/library/haproxy:alpine
     ports:
       - "9999:9999"
     volumes:

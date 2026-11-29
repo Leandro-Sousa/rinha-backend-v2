@@ -1,27 +1,37 @@
-#include <iostream>
+#include <cstdlib>
 #include <memory>
+#include <string>
 #include <drogon/drogon.h>
 
-#include <src/repositories/balance_repository.cpp>
-#include <src/repositories/transaction_repository.cpp>
+#include <src/repositories/checking_account_repository.cpp>
 #include <src/services/checking_account_service.cpp>
 #include <src/controllers/customers_controller.cpp>
 
-int main(int argc, char *argv[])
+static int getEnvInt(const char *name, int defaultValue)
+{
+	const char *value = std::getenv(name);
+	return (value != nullptr && *value != '\0') ? std::stoi(value) : defaultValue;
+}
+
+int main()
 {
 	const auto connectionString = std::string(std::getenv("DATABASE_CONNECTION_STRING"));
-	const auto dbClientPtr = drogon::orm::DbClient::newPgClient(connectionString, 16);
+	const auto port = getEnvInt("APP_PORT", 8000);
+	// Handlers are non-blocking now, so a container limited to a fraction of a CPU
+	// only needs one IO thread; extra threads just add context switching.
+	const auto threads = getEnvInt("APP_THREADS", 1);
+	const auto dbConnections = getEnvInt("DATABASE_POOL_SIZE", 8);
 
-	BalanceRepository balanceRepository(dbClientPtr);
-	TransactionRepository transactionRepository(dbClientPtr);
-	CheckingAccountService checkingAccountService(balanceRepository, transactionRepository);
+	const auto dbClientPtr = drogon::orm::DbClient::newPgClient(connectionString, dbConnections);
 
-	auto port = std::stoi(std::getenv("APP_PORT"));
-	
+	CheckingAccountRepository checkingAccountRepository(dbClientPtr);
+	CheckingAccountService checkingAccountService(checkingAccountRepository);
+
 	drogon::app()
-		.setLogLevel(trantor::Logger::kInfo)
+		.setLogLevel(trantor::Logger::kWarn)
 		.addListener("0.0.0.0", port)
-		.setThreadNum(8)
+		.setThreadNum(threads)
+		.enableServerHeader(false)
 		.registerController(std::make_shared<CustomersController>(checkingAccountService))
 		.run();
 }
